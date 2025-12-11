@@ -1,1 +1,231 @@
 
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Dating Range — Pink Deluxe (Static)</title>
+  <meta name="description" content="Mobile-first, friendly pink UI that tells which age cluster you belong to and checks partner compatibility with animations and fish." />
+  <style>
+    :root{--bg1:#fff7fb;--bg2:#fff0f6;--card:#fff;--muted:#7b5a6b;--accent:#ec4899;--accent-2:#fb7185;--neon:#ff77aa;--shadow:0 20px 50px rgba(236,72,153,0.12);--radius:18px}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#332638;display:flex;justify-content:center;padding:18px}
+
+    .wrap{width:100%;max-width:640px;position:relative}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.98));border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);border:1px solid rgba(235,100,160,0.06);overflow:hidden;transform-origin:center;transition:transform .35s cubic-bezier(.2,.9,.25,1), box-shadow .25s}
+    .card.ready{transform:translateY(0) scale(1);} .card.lift{transform:translateY(-6px) scale(1.005);box-shadow:0 30px 70px rgba(236,72,153,0.16)}
+
+    .bg-illustration{position:absolute;inset:0;pointer-events:none;opacity:0.14;background-image:radial-gradient(circle at 10% 15%, rgba(251,113,133,0.06), transparent 6%), radial-gradient(circle at 90% 85%, rgba(236,72,153,0.05), transparent 6%)}
+    header{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:22px;box-shadow:0 6px 20px rgba(236,72,153,0.14);transition:transform .3s}
+    .logo.pulse{transform:scale(1.08)}
+    h1{font-size:18px;margin:0}
+    p.lead{margin:6px 0 0;color:var(--muted);font-size:13px}
+    form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+    label{font-size:13px;color:var(--muted)}
+    input[type=number]{flex:1;padding:14px 16px;border-radius:12px;border:1px solid rgba(236,72,153,0.12);background:linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,255,255,0.98));font-size:16px;transition:box-shadow .16s, transform .12s}
+    input[type=number]:focus{box-shadow:0 8px 30px rgba(236,72,153,0.08);transform:translateY(-2px)}
+    .controls{display:flex;gap:10px;margin-top:6px}
+    .btn-primary{flex:1;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;padding:14px;border-radius:12px;border:none;font-weight:800;cursor:pointer;font-size:16px;transition:transform .12s}
+    .btn-primary:active{transform:scale(.98)}
+    .btn-ghost{padding:14px;border-radius:12px;border:1px solid rgba(236,72,153,0.12);background:white;color:var(--accent);font-weight:700;cursor:pointer}
+
+    .result{margin-top:12px;padding:14px;border-radius:12px;border:1px solid rgba(236,72,153,0.08);background:linear-gradient(180deg,#fff,#fff);transition:transform .18s ease,opacity .18s;display:none}
+    .result.show{display:block;animation:popIn .28s cubic-bezier(.2,.9,.25,1)}
+    @keyframes popIn{0{opacity:0;transform:scale(.98) translateY(6px)}100{opacity:1;transform:scale(1) translateY(0)}}
+
+    .range{font-size:20px;font-weight:900;color:#3b2240}
+    .note{color:var(--muted);font-size:13px;margin-top:8px}
+    .line-msg{margin-top:12px;font-weight:700;color:#6b2b5a}
+    .subtle{color:var(--muted);font-size:13px}
+    .more{margin-top:10px;display:flex;gap:10px}
+    .sticker{display:inline-block;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,rgba(255,120,170,0.12),rgba(251,113,133,0.08));color:var(--accent);font-weight:800}
+
+    /* modal */
+    .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.0);display:none;align-items:center;justify-content:center;padding:20px;transition:background .25s}
+    .modal-back.open{display:flex;background:rgba(0,0,0,0.28)}
+    .modal{width:100%;max-width:420px;background:white;border-radius:14px;padding:16px;border:1px solid rgba(236,72,153,0.06);box-shadow:0 12px 40px rgba(236,72,153,0.12);transform:translateY(20px) scale(.98);opacity:0;transition:transform .28s cubic-bezier(.2,.9,.25,1),opacity .28s}
+    .modal.open{transform:translateY(0) scale(1);opacity:1}
+    .modal h3{margin:0 0 8px 0;font-size:16px}
+    .modal .row{display:flex;gap:8px}
+    .modal input{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(236,72,153,0.12)}
+    .modal .actions{display:flex;gap:8px;margin-top:12px}
+    .status.good{color:green;font-weight:800}
+    .status.bad{color:#e11d48;font-weight:800}
+    .status.good.pulse{animation:goodPulse .9s ease}
+    .status.bad.pulse{animation:badPulse .75s ease}
+    @keyframes goodPulse{0%{transform:scale(.98);opacity:.9}50%{transform:scale(1.06);opacity:1}100{transform:scale(1);opacity:1}}
+    @keyframes badPulse{0%{transform:translateX(-8px)}25%{transform:translateX(8px)}50%{transform:translateX(-6px)}75%{transform:translateX(6px)}100{transform:translateX(0)}}
+
+    /* floating bottom actions */
+    .bottom-actions{position:fixed;left:12px;right:12px;bottom:14px;display:flex;gap:8px;padding:8px;background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.95));border-radius:999px;box-shadow:0 10px 30px rgba(236,72,153,0.08);align-items:center;justify-content:center;border:1px solid rgba(236,72,153,0.06)}
+    .copy{padding:10px 12px;border-radius:999px;background:rgba(236,72,153,0.06);border:1px solid rgba(236,72,153,0.08);font-weight:700}
+
+    /* hearts & fish canvas */
+    #hearts{position:fixed;inset:0;z-index:-1;pointer-events:none}
+    #fish{position:fixed;inset:0;z-index:-2;pointer-events:none}
+
+    @media(min-width:640px){ .card{padding:22px} }
+  </style>
+</head>
+<body>
+  <canvas id="fish"></canvas>
+  <canvas id="hearts"></canvas>
+  <div class="wrap">
+    <div class="card" id="card">
+      <div class="bg-illustration" aria-hidden="true"></div>
+
+      <header>
+        <div class="logo" id="logo" aria-hidden="true">💕</div>
+        <div>
+          <h1>Dating Range — Pink Deluxe</h1>
+          <p class="lead">Enter your age and we'll display your dating circle using the core formula. Want to check compatibility? Use "Are you groomed?"</p>
+        </div>
+      </header>
+
+      <form id="mainForm" onsubmit="return false;">
+        <label for="age">Your age</label>
+        <input id="age" type="number" min="0" placeholder="e.g. 24" aria-label="Your age" />
+
+        <div class="controls">
+          <button class="btn-primary" id="showBtn">Show my dating range</button>
+          <button class="btn-ghost" id="clearBtn" type="button">Clear</button>
+        </div>
+
+        <div id="result" class="result" aria-live="polite"></div>
+
+        <div id="lineMsg" class="line-msg" style="display:none"></div>
+
+        <div class="more">
+          <button class="btn-ghost" id="groomedBtn" type="button">Are you groomed?</button>
+          <div class="sticker">Core: f(a)=18+5H(a-23)+4H(a-27)</div>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- modal for groomed check -->
+  <div class="modal-back" id="modalBack">
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Groomed check — quick compatibility</h3>
+      <div class="subtle">Enter your age and partner's age to check whether your partner falls inside your dating circle.</div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <input id="gYourAge" type="number" placeholder="Your age" aria-label="Your age for groomed check" />
+        <input id="gPartnerAge" type="number" placeholder="Partner age" aria-label="Partner age for groomed check" />
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="gCheck">Check</button>
+        <button class="btn-ghost" id="gClose">Close</button>
+      </div>
+      <div id="gResult" style="margin-top:10px;font-weight:800;min-height:28px"></div>
+    </div>
+  </div>
+
+  <div class="bottom-actions" role="region" aria-label="quick actions">
+    <button class="btn-primary" id="quickShow">Show</button>
+    <div class="copy" id="copyBtn">Copy</div>
+  </div>
+
+  <script>
+    // helper: safe element getter
+    function $id(id){ return document.getElementById(id); }
+
+    const ageInput = $id('age');
+    const showBtn = $id('showBtn');
+    const clearBtn = $id('clearBtn');
+    const result = $id('result');
+    const lineMsg = $id('lineMsg');
+    const groomedBtn = $id('groomedBtn');
+    const modalBack = $id('modalBack');
+    const modal = $id('modal');
+    const gYourAge = $id('gYourAge');
+    const gPartnerAge = $id('gPartnerAge');
+    const gCheck = $id('gCheck');
+    const gClose = $id('gClose');
+    const gResult = $id('gResult');
+    const quickShow = $id('quickShow');
+    const copyBtn = $id('copyBtn');
+    const logo = $id('logo');
+    const card = $id('card');
+
+    // core mapping
+    function clusterFor(a){
+      a = Math.floor(Number(a));
+      if (!Number.isFinite(a) || a < 0) return {invalid:true};
+      if (a >= 18 && a <= 22) return {L:18,U:22};
+      if (a >= 23 && a <= 26) return {L:23,U:26};
+      if (a >= 27) return {L:27,U:Infinity};
+      return {invalid:true};
+    }
+
+    // show UX
+    function showResultCard(html, a, r){
+      if(!result || !lineMsg) return;
+      result.innerHTML = html;
+      result.classList.add('show');
+      lineMsg.style.display = 'block';
+      const upper = r.U===Infinity ? 'no upper limit' : r.U;
+      lineMsg.textContent = `You can date in age range from ${r.L} to ${upper}.`;
+      if(logo) logo.classList.add('pulse');
+      if(card) card.classList.add('lift');
+      setTimeout(()=>{ if(logo) logo.classList.remove('pulse'); if(card) card.classList.remove('lift'); }, 700);
+    }
+
+    function displayRange(a){
+      const r = clusterFor(a);
+      if (r.invalid){ if(result) { result.style.display='block'; result.innerHTML = `<div style='color:#e11d48;font-weight:800'>Invalid age</div><div class='subtle'>Please enter a valid age 18 or older.</div>`;} if(lineMsg) lineMsg.style.display='none'; return; }
+      const upper = r.U===Infinity ? '∞' : r.U;
+      if(result) result.style.display='block';
+      const html = `\n        <div style='display:flex;justify-content:space-between;align-items:center'>\n          <div>\n            <div class='subtle'>Age</div>\n            <div style='font-weight:900;font-size:20px'>${a}</div>\n          </div>\n          <div style='text-align:right'>\n            <div class='subtle'>Dating circle</div>\n            <div class='range'>${r.L} — ${upper}</div>\n          </div>\n        </div>\n      `;
+      showResultCard(html, a, r);
+    }
+
+    // modal
+    function openModal(){ if(!modalBack||!modal) return; modalBack.classList.add('open'); modal.classList.add('open'); setTimeout(()=>{ if(gYourAge) gYourAge.focus(); }, 260); }
+    function closeModal(){ if(!modalBack||!modal) return; modal.classList.remove('open'); modalBack.classList.remove('open'); }
+
+    // groomed check
+    function animateStatus(el, ok){ if(!el) return; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); if(ok){ el.classList.add('good'); el.classList.remove('bad'); setTimeout(()=>el.classList.remove('pulse'),900); } else { el.classList.add('bad'); el.classList.remove('good'); setTimeout(()=>el.classList.remove('pulse'),900); } }
+
+    function checkGroomed(){ if(!gYourAge||!gPartnerAge||!gResult) return; const you = Number(gYourAge.value); const partner = Number(gPartnerAge.value); const r = clusterFor(you); if (r.invalid){ gResult.innerHTML = `<span class='status bad'>Enter a valid your age (≥18)</span>`; return; } if (!Number.isFinite(partner) || partner<=0){ gResult.innerHTML = `<span class='status bad'>Enter a valid partner age</span>`; return; } const upper = r.U===Infinity ? Infinity : r.U; if (partner < r.L || partner > upper){ gResult.innerHTML = `<span class='status bad'>You are groomed — partner is outside your dating circle.</span>`; animateStatus(gResult, false); burstHeartsAt(0.8); } else { gResult.innerHTML = `<span class='status good'>You're good to go — partner falls inside your dating circle.</span>`; animateStatus(gResult, true); } }
+
+    // events
+    if(showBtn) showBtn.addEventListener('click', (e)=>{ e.preventDefault(); displayRange(ageInput.value.trim()); });
+    if(quickShow) quickShow.addEventListener('click', ()=>displayRange(ageInput.value.trim()));
+    if(clearBtn) clearBtn.addEventListener('click', ()=>{ if(ageInput) ageInput.value=''; if(result) result.style.display='none'; if(lineMsg) lineMsg.style.display='none'; });
+    if(groomedBtn) groomedBtn.addEventListener('click', openModal);
+    if(gClose) gClose.addEventListener('click', closeModal);
+    if(gCheck) gCheck.addEventListener('click', checkGroomed);
+    if(modalBack) modalBack.addEventListener('click', (e)=>{ if(e.target===modalBack) closeModal(); });
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal(); });
+
+    // copy functionality (fixed newline escaping)
+    if(copyBtn) copyBtn.addEventListener('click', ()=>{
+      const text = (result && result.innerText ? result.innerText : '') + '\n' + (lineMsg && lineMsg.innerText ? lineMsg.innerText : '');
+      if(navigator && navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(()=>{ copyBtn.innerText='Copied'; setTimeout(()=>copyBtn.innerText='Copy',1200); }).catch(()=>{ copyBtn.innerText='Copy failed'; setTimeout(()=>copyBtn.innerText='Copy',1200); });
+      } else {
+        // fallback
+        const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); copyBtn.innerText='Copied'; }catch(e){ copyBtn.innerText='Copy failed'; } ta.remove(); setTimeout(()=>copyBtn.innerText='Copy',1200);
+      }
+    });
+
+    // small burst hearts for groomed
+    function burstHeartsAt(scale){ const canvas = document.getElementById('hearts'); if(!canvas) return; const ctx = canvas.getContext('2d'); const w = canvas.width = window.innerWidth; const h = canvas.height = window.innerHeight; const cx = w * 0.78; const cy = h * 0.22; let particles = []; for (let i=0;i<20;i++) particles.push({x:cx, y:cy, dx:(Math.random()-0.5)*8*scale, dy:-Math.random()*8*scale, size:6+Math.random()*12, alpha:1, rot:Math.random()*Math.PI*2}); let t = 0; const id = setInterval(()=>{ ctx.clearRect(0,0,w,h); for (let p of particles){ p.x += p.dx; p.y += p.dy; p.alpha -= 0.03; p.rot += 0.06; drawSmallHeart(ctx,p.x,p.y,p.size,p.alpha,p.rot); } t += 1; if (t>60){ clearInterval(id); } },16); }
+    function drawSmallHeart(ctx,x,y,s,alpha,rot){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.globalAlpha=alpha; ctx.beginPath(); const top=s*0.3; ctx.moveTo(0,top); ctx.bezierCurveTo(0, top - (s*0.6), -s, top - (s*0.6), -s, top); ctx.bezierCurveTo(-s, top + (s*0.6), 0, top + (s*1.1), 0, top + (s*1.6)); ctx.bezierCurveTo(0, top + (s*1.1), s, top + (s*0.6), s, top); ctx.bezierCurveTo(s, top - (s*0.6), 0, top - (s*0.6), 0, top); ctx.closePath(); const grad = ctx.createLinearGradient(-s,-s,s,s); grad.addColorStop(0,'rgba(255,120,170,0.95)'); grad.addColorStop(1,'rgba(255,180,200,0.9)'); ctx.fillStyle=grad; ctx.fill(); ctx.restore(); }
+
+    // FISH animation
+    (function(){ const canvas = document.getElementById('fish'); if(!canvas) return; const ctx = canvas.getContext('2d'); let w = canvas.width = window.innerWidth; let h = canvas.height = window.innerHeight; const fishes = []; function rand(min,max){return Math.random()*(max-min)+min} function spawnFish(){ const size = rand(18,36); const y = rand(h*0.15, h*0.8); const dir = Math.random() < 0.5 ? 1 : -1; const x = dir === 1 ? -50 : w + 50; const speed = rand(0.35,1.2); const colorShift = Math.random(); fishes.push({x,y,size,dir,speed,phase:rand(0,Math.PI*2),colorShift}); if(fishes.length>18) fishes.shift(); } function drawFish(f){ const {x,y,size,dir,phase,colorShift} = f; ctx.save(); ctx.translate(x,y); if(dir<0) ctx.scale(-1,1); ctx.rotate(Math.sin(f.phase)*0.08); const grad = ctx.createLinearGradient(-size, -size*0.4, size, size*0.4); const c1 = `rgba(${Math.floor(230 + colorShift*10)}, ${Math.floor(80 + colorShift*30)}, ${Math.floor(140 + colorShift*20)}, 0.95)`; const c2 = `rgba(255, ${Math.floor(150 + colorShift*40)}, ${Math.floor(180 + colorShift*20)}, 0.92)`; grad.addColorStop(0, c1); grad.addColorStop(1, c2); ctx.fillStyle = grad; ctx.beginPath(); ctx.ellipse(0,0,size*0.9,size*0.6,0,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.moveTo(-size*0.9,0); ctx.lineTo(-size*1.4, -size*0.5); ctx.lineTo(-size*1.4, size*0.5); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.fillStyle='white'; ctx.arc(size*0.32, -size*0.12, Math.max(1,size*0.12),0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.fillStyle='black'; ctx.arc(size*0.36, -size*0.12, Math.max(0.6,size*0.05),0,Math.PI*2); ctx.fill(); ctx.restore(); } function loop(){ ctx.clearRect(0,0,w,h); if(Math.random()<0.06) spawnFish(); for(let i=0;i<fishes.length;i++){ const f=fishes[i]; f.phase += 0.04 + f.speed*0.01; f.x += f.speed * f.dir; f.y += Math.sin(f.phase*0.9) * 0.6; drawFish(f);} requestAnimationFrame(loop);} window.addEventListener('resize', ()=>{ w=canvas.width=window.innerWidth; h=canvas.height=window.innerHeight; }); for(let i=0;i<6;i++) spawnFish(); requestAnimationFrame(loop); })();
+
+    // HEARTS animation - background
+    (function(){ const canvas = document.getElementById('hearts'); if(!canvas) return; const ctx = canvas.getContext('2d'); let w=canvas.width = window.innerWidth; let h=canvas.height = window.innerHeight; const hearts=[]; function rand(min,max){return Math.random()*(max-min)+min} function spawn(){ const x=rand(0,w); const y=h+10; const dx=rand(-0.25,0.25); const dy=rand(-1.1,-0.4); const size=rand(6,14); const rot=rand(0,Math.PI*2); const alpha=rand(0.5,0.95); hearts.push({x,y,dx,dy,size,rot,alpha}); if (hearts.length>70) hearts.shift(); } function drawHeart(x,y,s,rot,alpha){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.globalAlpha=alpha; ctx.beginPath(); const top=s*0.3; ctx.moveTo(0, top); ctx.bezierCurveTo(0, top - (s*0.6), -s, top - (s*0.6), -s, top); ctx.bezierCurveTo(-s, top + (s*0.6), 0, top + (s*1.1), 0, top + (s*1.6)); ctx.bezierCurveTo(0, top + (s*1.1), s, top + (s*0.6), s, top); ctx.bezierCurveTo(s, top - (s*0.6), 0, top - (s*0.6), 0, top); ctx.closePath(); const grad = ctx.createLinearGradient(-s,-s,s,s); grad.addColorStop(0,'rgba(255,120,170,0.95)'); grad.addColorStop(1,'rgba(255,180,200,0.9)'); ctx.fillStyle=grad; ctx.fill(); ctx.restore(); } function loop(){ ctx.clearRect(0,0,w,h); if (Math.random()<0.14) spawn(); for (let i=0;i<hearts.length;i++){ const H=hearts[i]; H.x+=H.dx; H.y+=H.dy; H.rot+=0.02*(i%3?1:-1); H.alpha*=0.9998; drawHeart(H.x,H.y,H.size,H.rot,H.alpha);} requestAnimationFrame(loop);} window.addEventListener('resize', ()=>{ w=canvas.width=window.innerWidth; h=canvas.height=window.innerHeight; }); for (let i=0;i<12;i++) spawn(); requestAnimationFrame(loop); })();
+
+    // accessibility & ready
+    try{ const media = window.matchMedia('(prefers-reduced-motion: reduce)'); if (media.matches) document.querySelectorAll('*').forEach(n=>n.style.transition='none'); } catch(e){}
+    window.addEventListener('load', ()=>{ setTimeout(()=>{ if(card) card.classList.add('ready'); },100); });
+  </script>
+</body>
+</html>
